@@ -18,6 +18,8 @@ const jsFiles = [
   'lib/validation.mjs',
   'lib/supabase.mjs',
   'lib/auth.mjs',
+  'lib/sharing.mjs',
+  'lib/memory-page.mjs',
   'lib/handlers/auth.mjs',
   'lib/handlers/memories.mjs',
   'lib/handlers/media.mjs',
@@ -36,6 +38,7 @@ const jsFiles = [
   'tests/backend.test.mjs',
   'tests/drive.test.mjs',
   'tests/local-db.test.mjs',
+  'tests/browser.cjs',
 ];
 
 let failed = 0;

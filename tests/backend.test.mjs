@@ -2,7 +2,7 @@
 // Spins up a real HTTP server backed by an in-process mock Supabase Auth/REST/Storage server.
 
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { handleApiRequest } from '../api/index.mjs';
@@ -91,6 +91,11 @@ function createMockSupabase() {
       if (!authedUser) return jsonRes(res, 401, { code: 'bad_jwt', msg: 'Invalid token' });
       return jsonRes(res, 200, authedUser);
     }
+    if (url.pathname === '/auth/v1/user' && req.method === 'PUT') {
+      if (!authedUser) return jsonRes(res, 401, {});
+      authedUser.password = body.password;
+      return jsonRes(res, 200, authedUser);
+    }
     if (url.pathname === '/auth/v1/signup' && req.method === 'POST') {
       for (const u of state.users.values()) {
         if (u.email === body.email) return jsonRes(res, 422, { code: 'user_already_exists', msg: 'Exists' });
@@ -121,6 +126,13 @@ function createMockSupabase() {
         state.refreshTokens.delete(body.refresh_token);
         return jsonRes(res, 200, issueSession(user));
       }
+      if (grant === 'pkce' && body.auth_code === 'recovery-test') {
+        const challenge = createHash('sha256').update(body.code_verifier).digest('base64url');
+        if (challenge !== state.recovery?.code_challenge) return jsonRes(res, 400, {});
+        const user = [...state.users.values()].find((u) => u.email === state.recovery.email);
+        state.recovery = null;
+        return jsonRes(res, 200, issueSession(user));
+      }
       if (grant === 'pkce') {
         if (body.auth_code !== 'valid-pkce-code' || !body.code_verifier) {
           return jsonRes(res, 400, { msg: 'Invalid code' });
@@ -134,6 +146,7 @@ function createMockSupabase() {
       return jsonRes(res, 204, {});
     }
     if (url.pathname === '/auth/v1/recover' && req.method === 'POST') {
+      state.recovery = { ...body, redirect: url.searchParams.get('redirect_to') };
       return jsonRes(res, 200, {});
     }
     if (url.pathname.startsWith('/auth/v1/admin/users/') && req.method === 'DELETE') {
@@ -521,6 +534,30 @@ describe('Musafir backend authentication & security', () => {
     assert.equal(goodCb.status, 302);
     assert.equal(goodCb.headers.get('location'), '/');
     assert.ok(goodCb.setCookies.some((c) => c.startsWith('musafir_at=') && !c.includes('Max-Age=0')));
+  });
+
+  test('password recovery uses the requesting browser and the recovered account', async () => {
+    resetDb();
+    const user = seedUser('recover@example.test', 'FirstPassword88', { verified: true });
+    const other = seedUser('other@example.test', 'OtherPassword77', { verified: true });
+    const session = 'musafir_at=' + issueSession(other).access_token;
+    const start = await reqApi('/api/auth/reset-password', {
+      method: 'POST', body: { email: user.email },
+    });
+    assert.equal(start.status, 200);
+    assert.equal(state.recovery.code_challenge_method, 's256');
+    assert.equal(state.recovery.redirect, apiUrl + '/?reset=1');
+    assert.match(start.setCookies[0], /HttpOnly/);
+    const path = '/api/auth/update-password';
+    const body = { recoveryCode: 'recovery-test', password: 'NewPassword77' };
+    assert.equal((await reqApi(path, { method: 'POST', body, cookie: session })).status, 400);
+    const cookie = session + '; ' + cookieHeader(start.setCookies);
+    const updated = await reqApi(path, { method: 'POST', body, cookie });
+    assert.equal(updated.status, 200);
+    assert.match(updated.setCookies[0], /Max-Age=0/);
+    assert.equal(user.password, body.password);
+    assert.equal(other.password, 'OtherPassword77');
+    assert.equal((await reqApi(path, { method: 'POST', body, cookie })).status, 400);
   });
 
   test('CSRF guard rejects untrusted origins and cross-site requests', async () => {

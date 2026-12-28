@@ -5,13 +5,17 @@
   "type": "module",
   "description": "Musafir's Kahani — personal travel journal with voice notes, 3D maps, and production-grade backend authentication.",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "test": "node --test tests/backend.test.mjs tests/drive.test.mjs tests/local-db.test.mjs",
+    "test:browser": "node --test tests/browser.cjs",
     "check": "node scripts/check.mjs",
     "deploy": "node deploy.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
   }
 }

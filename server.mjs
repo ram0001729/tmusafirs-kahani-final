@@ -6,15 +6,11 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getConfig } from './lib/config.mjs';
 import { handleApiRequest } from './api/index.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const siteRoot = resolve(root, 'site');
-
-// Enable automatic local SQLite database for local dev when Supabase env vars are not set.
-if (!process.env.SUPABASE_URL && !process.env.SUPABASE_ANON_KEY && process.env.LOCAL_DB_AUTO === undefined) {
-  process.env.LOCAL_DB_AUTO = 'true';
-}
 
 // Load .env if present (without overwriting existing process.env vars).
 const envPath = join(root, '.env');
@@ -35,6 +31,12 @@ if (existsSync(envPath)) {
     }
   }
 }
+
+// Apply development defaults only after reading explicit settings from .env.
+if (process.env.LOCAL_DB_AUTO === undefined && process.env.ENABLE_LOCAL_DB === undefined) {
+  process.env.LOCAL_DB_AUTO = 'true';
+}
+const config = getConfig();
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -74,9 +76,9 @@ function applyStaticSecurityHeaders(res, pathname) {
 }
 
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   let pathname;
   try {
+    const url = new URL(req.url || '/', 'http://localhost');
     pathname = decodeURIComponent(url.pathname);
   } catch {
     res.statusCode = 400;
@@ -122,8 +124,6 @@ const server = createServer(async (req, res) => {
 
 const port = Number.parseInt(process.env.PORT || '3000', 10);
 server.listen(port, '127.0.0.1', () => {
-  console.log(`Musafir's Kahani running at http://localhost:${port}`);
-  console.log(
-    `Database: ${process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY ? 'Supabase PostgreSQL (cloud)' : `SQLite local DB (${process.env.LOCAL_DB_PATH || './data/musafir.db'})`}`
-  );
+  console.log(`Musafir's Kahani running at http://localhost:${server.address().port}`);
+  console.log('Database:', config.dbMode, config.dbMode === 'local-sqlite' ? config.localDbPath : '');
 });

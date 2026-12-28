@@ -540,3 +540,8 @@ dialog.mk-confirm-dialog {
 :root[data-light="Night"] dialog:not(.theater) textarea::placeholder {
   color: rgba(244, 237, 218, 0.58) !important;
 }
+
+/* Layout display rules must not override the controls' native hidden state. */
+dialog [hidden] {
+  display: none !important;
+}

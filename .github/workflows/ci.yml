@@ -17,3 +17,8 @@ jobs:
         run: npm run check
       - name: Integration & security tests
         run: npm test
+      - name: Journal browser test
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:browser

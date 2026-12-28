@@ -34,7 +34,10 @@
     <link rel="stylesheet" href="/ux-enhancements.css">
     <script src="/auth-bridge.js"></script>
     <script src="/ux-enhancements.js"></script>
-    <script type="module" crossorigin src="/assets/index-ChglFvxC.js"></script>
+    <!-- The terrain chunk also imports this module. Resolve both imports to the
+         same version so an immutable cached copy cannot start a second app. -->
+    <script type="importmap">{"imports":{"/assets/index-ChglFvxC.js":"/assets/index-ChglFvxC.js?v=13"}}</script>
+    <script type="module" crossorigin src="/assets/index-ChglFvxC.js?v=13"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-15yRlwFB.css">
   </head>
   <body>

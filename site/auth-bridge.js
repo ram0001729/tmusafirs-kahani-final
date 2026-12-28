@@ -31,6 +31,7 @@
     return new Promise((resolve) => {
       try {
         const req = indexedDB.open('keyval-store');
+        req.onupgradeneeded = () => req.result.createObjectStore('keyval');
         req.onerror = () => resolve([]);
         req.onsuccess = () => {
           try {
@@ -38,6 +39,7 @@
             if (!db.objectStoreNames.contains('keyval')) return resolve([]);
             const tx = db.transaction('keyval', 'readonly');
             const get = tx.objectStore('keyval').get('entries');
+            db.close();
             get.onsuccess = () => resolve(Array.isArray(get.result) ? get.result : []);
             get.onerror = () => resolve([]);
           } catch {
@@ -50,14 +52,23 @@
     });
   }
 
+  async function listAllMemories() {
+    const items = [];
+    while (true) {
+      const res = await apiFetch(`/api/memories?limit=100&offset=${items.length}`);
+      const page = res?.items || [];
+      items.push(...page);
+      if (!res?.pagination?.hasMore || !page.length) return items;
+    }
+  }
+
   async function pushAllMemories(onProgress) {
     if (!currentUser) throw new Error('Sign in first.');
     const localEntries = await readLocalIndexedDbEntries();
     const validLocal = localEntries.filter((e) => e && !e.sealed && e.id && e.title && e.date);
 
     // Fetch existing cloud memories so inline base64 photos can also migrate into Drive if newly linked.
-    const cloudRes = await apiFetch('/api/memories?limit=200&offset=0');
-    const cloudItems = cloudRes?.items || [];
+    const cloudItems = await listAllMemories();
     const cloudIds = new Set(cloudItems.map((m) => m.id));
 
     const queue = [];
@@ -80,7 +91,7 @@
       const prepared = await offloadEntryMediaToDrive(entry);
       await apiFetch(`/api/memories/${encodeURIComponent(id)}`, {
         method: 'PUT',
-        body: { id, entry: prepared, expectedRevision: revision || undefined },
+        body: { id, entry: prepared, expectedRevision: task.mode === 'migrate' ? revision : undefined },
       });
       done++;
       onProgress?.(done, queue.length);
@@ -119,23 +130,13 @@
     const v = raw.trim();
     if (!v) return '';
     if (/^(javascript|vbscript|data:text\/|data:image\/svg)/i.test(v)) return '';
-    if (/^gdrive:([a-zA-Z0-9_-]{8,128})$/.test(v)) {
-      return `/api/drive/files/${encodeURIComponent(v.slice('gdrive:'.length))}`;
-    }
-    if (/^(https:\/\/|\/|data:(image\/(jpeg|jpg|png|webp|gif|avif)|video\/(mp4|webm|quicktime|ogg)|audio\/(mpeg|mp3|wav|webm|ogg|mp4|aac|x-m4a|flac));base64,)/i.test(v)) {
+    const displayUrl = toDisplayUrl(v);
+    if (displayUrl !== v) return displayUrl;
+    if (/^storage:[0-9a-f-]{36}\/[a-zA-Z0-9._/-]+$/i.test(v) && !v.includes('..')) return v;
+    if (/^(https:\/\/|\/(?!\/)|data:(image\/(jpeg|jpg|png|webp|gif|avif)|video\/(mp4|webm|quicktime|ogg)|audio\/(mpeg|mp3|wav|webm|ogg|mp4|aac|x-m4a|flac))(?:;\s*codecs=[a-zA-Z0-9.,_-]+)?;base64,)/i.test(v)) {
       return v;
     }
     return '';
-  }
-
-  function dataUrlToBlob(dataUrl) {
-    const match = /^data:([^;,]+);base64,(.+)$/i.exec(dataUrl);
-    if (!match) return null;
-    const mimeType = match[1].toLowerCase();
-    const bin = atob(match[2].replace(/\s+/g, ''));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes], { type: mimeType });
   }
 
   function extForMime(mimeType) {
@@ -309,6 +310,7 @@
       if (typeof val !== 'string' || !/^data:(image|video|audio)\/[^,]+;base64,/i.test(val)) continue;
       let blob = dataUrlToBlob(val);
       if (!blob) continue;
+      const originalSize = blob.size;
       if (field === 'media' && /^image\//i.test(blob.type)) {
         blob = await compressImageBlob(blob);
       }
@@ -322,7 +324,7 @@
       } else if (useLocalDisk) {
         const uploaded = await uploadToLocalMedia(fileObj, name);
         updated[field] = uploaded.ref;
-      } else if (field === 'media' && blob.size !== dataUrlToBlob(val)?.size) {
+      } else if (field === 'media' && blob.size !== originalSize) {
         // Keep compressed data URL inline for smaller DB footprint
         updated[field] = await new Promise((resolve) => {
           const r = new FileReader();
@@ -482,22 +484,10 @@
     async dispatch() {
       if (this.table === 'memories') {
         if (this.op === 'select') {
-          const allItems = [];
-          let offset = 0;
-          const limit = 100;
-          while (true) {
-            const res = await apiFetch(`/api/memories?limit=${limit}&offset=${offset}`);
-            const chunk = res?.items || [];
-            for (const item of chunk) {
-              const { id, owner, revision, updatedAt, ...entry } = item;
-              if (entry.media) entry.media = toDisplayUrl(entry.media);
-              if (entry.voice) entry.voice = toDisplayUrl(entry.voice);
-              allItems.push({ id, owner, revision, updated_at: updatedAt, entry });
-            }
-            if (!res?.pagination?.hasMore || chunk.length === 0) break;
-            offset += chunk.length;
-          }
-          return allItems;
+          return (await listAllMemories()).map(({ id, owner, revision, updatedAt, ...entry }) => ({
+            id, owner, revision, updated_at: updatedAt,
+            entry: { ...entry, media: toDisplayUrl(entry.media), voice: toDisplayUrl(entry.voice) },
+          }));
         }
         if (this.op === 'upsert' || this.op === 'insert') {
           const p = this.payload || {};
@@ -510,7 +500,8 @@
               expectedRevision: p.revision || p.entry?.revision || undefined,
             },
           });
-          return res?.item || null;
+          const item = res.item;
+          return { ...item, media: toDisplayUrl(item.media), voice: toDisplayUrl(item.voice) };
         }
         if (this.op === 'delete') {
           const id = this.getFilter('id');
@@ -745,6 +736,7 @@
           el.setAttribute('src', `/api/media/local/${encodeURIComponent(id)}${hash}`);
         }
       } else if (raw.startsWith('storage:')) {
+        if (el.dataset.mkPendingSrc === raw) continue;
         el.dataset.mkPendingSrc = raw;
         resolveMediaUrl(raw)
           .then((url) => {
@@ -752,6 +744,7 @@
               el.setAttribute('src', url);
             }
           })
+          .finally(() => { delete el.dataset.mkPendingSrc; })
           .catch(() => {});
       }
     }
@@ -1035,7 +1028,8 @@
       const exportBtn = document.createElement('button');
       exportBtn.type = 'button';
       exportBtn.className = 'outline';
-      exportBtn.textContent = 'Download full cloud backup';
+      exportBtn.textContent = 'Export account memories (JSON)';
+      exportBtn.title = 'Separate media files are included as references.';
       exportBtn.onclick = async () => {
         exportBtn.disabled = true;
         try {
@@ -1286,15 +1280,15 @@
         </div>
         <div class="mk-guide-item">
           <h4>1. Where Memories Are Stored</h4>
-          <p>Your photos, videos &amp; voice notes save first on this device for instant offline playback. When you click <strong>Link Your Google Drive (15 GB Free)</strong> above, they automatically save inside a dedicated <strong>Musafir's Kahani</strong> folder in your own Google Drive — the app never sees your other Drive files.</p>
+          <p>Signed-out memories stay in this browser. Signed-in memories save to your account and require a connection. If you link Google Drive, new media can be stored there. Extra mini-album files stay in this browser.</p>
         </div>
         <div class="mk-guide-item">
           <h4>2. Automatic Sync &amp; Sharing</h4>
-          <p>Adding or deleting a memory syncs automatically in the background. Memories shared by friends appear automatically when you open the app or switch tabs (every 30 sec). You stay in full control: revoking an invite or deleting a photo removes it from shared friends' screens too.</p>
+          <p>Open a shared link with the invited account. Revoking an invite stops future requests through that invite. Check separate media links and travel circles for other access. Files already opened or downloaded may remain available.</p>
         </div>
         <div class="mk-guide-item">
           <h4>3. Check Sync, Push All &amp; Pull Shared</h4>
-          <p><strong>Check Sync:</strong> Tests your live cloud connection.<br><strong>Push All:</strong> Uploads any offline memories or moves old photos into your newly linked Google Drive folder.<br><strong>Pull Shared:</strong> Refreshes immediately to fetch new shared trips or clear deleted ones.</p>
+          <p><strong>Check Sync:</strong> Tests your live cloud connection.<br><strong>Push All:</strong> Uploads any offline memories or moves old photos into your newly linked Google Drive folder.<br><strong>Pull Shared:</strong> Checks the number of shared links and travel circles.</p>
         </div>
       `;
       driveCard.after(guide);
@@ -1922,7 +1916,7 @@
   // preview exactly what each friend sees, resend invite email/link, edit
   // permissions, or revoke access anytime.
   // ---------------------------------------------------------------------------
-  const INVITES_KEY = 'mkAccessInvites';
+  const INVITES_KEY = 'mkAccessInvites:device';
   const DEFAULT_INVITE_MSG =
     'Have a look at these memories and listen to how I felt when I captured them!';
 
@@ -1980,76 +1974,31 @@
     location.href = `mailto:${encodeURIComponent(invite.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
-  async function syncInviteToCloudGrants(invite, allItems) {
-    if (!currentUser) return { synced: 0, errors: 0 };
-    let invitePersisted = false;
-    try {
-      const validMediaIds = (invite.mediaIds || []).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-      await apiFetch('/api/invites', {
-        method: 'POST',
-        body: {
-          id: /^[0-9a-f-]{36}$/i.test(invite.id) ? invite.id : undefined,
-          email: invite.email,
-          displayName: invite.displayName || '',
-          scope: invite.scope,
-          trips: invite.trips || [],
-          mediaIds: validMediaIds,
-          message: invite.message || '',
-        },
-      });
-      invitePersisted = true;
-    } catch {
-      // Fall through and still sync media grants
-    }
-    const matched = resolveInviteMemories(invite, allItems).filter(
-      (m) => m && !m.plain && !m.sealed && /^[0-9a-f-]{36}$/i.test(m.id)
-    );
-    let synced = 0;
-    let errors = 0;
-    const grantIds = [];
-    for (const mem of matched) {
+  async function openSharedInvite(id) {
+    const items = [];
+    let invite;
+    let offset = 0;
+    do {
+      let page;
       try {
-        const res = await apiFetch('/api/media-grants', {
-          method: 'POST',
-          body: {
-            source: mem.id,
-            cloud_memory: mem.owner ? mem.id : null,
-            recipient: invite.email,
-            media: toCanonicalRef(mem.media),
-          },
-        });
-        if (res?.item?.id) grantIds.push(res.item.id);
-        synced++;
+        page = await apiFetch(`/api/invites/view/${encodeURIComponent(id)}?offset=${offset}`);
       } catch (err) {
-        if (err?.status !== 409) errors++;
+        // Old single-media links use the same ?shared= URL.
+        if (offset === 0 && err.status === 404) return false;
+        throw err;
       }
-    }
-    return { synced: invitePersisted ? Math.max(1, synced) : synced, errors, grantIds };
+      invite = page.invite;
+      items.push(...page.items);
+      offset = page.nextOffset;
+    } while (offset != null);
+    const dialog = document.querySelector('dialog');
+    renderFriendPreviewDialog(dialog, invite, items, () => dialog.close(), true);
+    if (!dialog.open) dialog.showModal();
+    return true;
   }
 
-  async function revokeInviteCloudGrants(invite) {
-    if (!currentUser) return;
-    if (/^[0-9a-f-]{36}$/i.test(invite.id)) {
-      await apiFetch(`/api/invites/${encodeURIComponent(invite.id)}`, { method: 'DELETE' }).catch(() => {});
-    }
-    try {
-      const res = await apiFetch('/api/media-grants');
-      const items = res?.items || [];
-      const targets = items.filter(
-        (g) => g.owner === currentUser.id && g.recipient === invite.email.toLowerCase()
-      );
-      for (const g of targets) {
-        if (invite.scope === 'all' || (invite.cloudGrantIds || []).includes(g.id)) {
-          await apiFetch(`/api/media-grants/${encodeURIComponent(g.id)}`, { method: 'DELETE' }).catch(() => {});
-        }
-      }
-    } catch {
-      // Best-effort cloud cleanup; always remove local invite record.
-    }
-  }
-
-  function renderFriendPreviewDialog(dialog, invite, allItems, onBack) {
-    const allowed = resolveInviteMemories(invite, allItems);
+  function renderFriendPreviewDialog(dialog, invite, allItems, onBack, shared = false) {
+    const allowed = shared ? allItems : resolveInviteMemories(invite, allItems);
     const label = invite.displayName || invite.email;
 
     dialog.classList.remove('reader', 'theater');
@@ -2057,7 +2006,7 @@
     dialog.innerHTML = `
       <div class="mk-iac-header">
         <div class="mk-iac-header-text">
-          <h2>Previewing as ${escHtml(label)}</h2>
+          <h2 id="dialogTitle">${shared ? 'Shared memories' : `Previewing as ${escHtml(label)}`}</h2>
           <p>Listen-only view for <strong>${escHtml(invite.email)}</strong> · ${escHtml(inviteScopeLabel(invite))} (${allowed.length} item${allowed.length === 1 ? '' : 's'}).</p>
         </div>
         <div class="mk-iac-header-right">
@@ -2086,14 +2035,14 @@
                 )
                 .join('')}
             </div>`
-          : `<div class="mk-iac-empty"><strong>Nothing visible right now</strong><p>Edit this person's permissions to select at least one trip or photo/video.</p></div>`
+          : `<div class="mk-iac-empty"><strong>Nothing visible right now</strong><p>No memories match this invite.</p></div>`
       }
     `;
 
     dialog.querySelector('#mkPreviewBack').onclick = onBack;
   }
 
-  function openFriendAccessDialog(targetMemoryId = null, editingInviteId = null) {
+  async function openFriendAccessDialog(targetMemoryId = null, editingInviteId = null) {
     const dialog = document.querySelector('dialog');
     if (!dialog) return;
 
@@ -2101,7 +2050,24 @@
     const allItems = state.items || [];
     const trips = [...new Set(allItems.map((m) => m.trip || 'Journal'))];
 
-    let invites = loadInvites();
+    if (currentUser && state.demo) {
+      alert('Open your own journal to manage access. Sample memories cannot be shared.');
+      return;
+    }
+    let invites;
+    let grants = [];
+    if (currentUser) {
+      try {
+        const [inviteList, grantList] = await Promise.all([apiFetch('/api/invites'), apiFetch('/api/media-grants')]);
+        invites = inviteList.items;
+        grants = grantList.items.filter((grant) => grant.owner === currentUser.id);
+      } catch (err) {
+        alert(`Could not load sharing permissions: ${err.message}`);
+        return;
+      }
+    } else {
+      invites = loadInvites();
+    }
     const editingInvite = editingInviteId
       ? invites.find((i) => i.id === editingInviteId) || null
       : null;
@@ -2127,7 +2093,6 @@
     let formStatus = null; // { type: 'error' | 'success', text: string }
 
     const renderDashboard = () => {
-      invites = loadInvites();
       dialog.classList.remove('reader', 'theater');
       dialog.classList.add('mk-invite-modal');
 
@@ -2189,8 +2154,8 @@
                   ${inv.message ? `<p class="mk-person-msg">“${escHtml(inv.message)}”</p>` : ''}
                   <div class="mk-person-actions">
                     <button type="button" class="outline" data-iac-preview="${escHtml(inv.id)}">Preview</button>
-                    <button type="button" class="outline" data-iac-copy="${escHtml(inv.id)}">Copy link</button>
-                    <button type="button" class="outline" data-iac-resend="${escHtml(inv.id)}">Resend email</button>
+                    ${inv.cloudSynced && currentUser ? `<button type="button" class="outline" data-iac-copy="${escHtml(inv.id)}">Copy link</button>
+                    <button type="button" class="outline" data-iac-resend="${escHtml(inv.id)}">Resend email</button>` : ''}
                     <button type="button" class="outline" data-iac-edit="${escHtml(inv.id)}">Edit</button>
                     <button type="button" class="mk-btn-danger" data-iac-revoke="${escHtml(inv.id)}">Revoke</button>
                   </div>
@@ -2199,7 +2164,7 @@
               .join('')}
           </div>`
         : `<div class="mk-iac-empty">
-            <strong>No one has access yet</strong>
+            <strong>No invites yet</strong>
             <p>Add a friend's email on the left to choose what they can watch &amp; hear.</p>
           </div>`;
 
@@ -2257,11 +2222,18 @@
               <p class="mk-iac-sub">Preview exactly what each person sees, resend invite email, edit permissions, or revoke access anytime.</p>
             </div>
             ${peopleHtml}
+            ${grants.length ? `<h3>Separate media links</h3>
+              <p>Older invites may also have created individual links. Revoke them separately to remove that access.</p>
+              ${grants.map(g => `<div class="mk-person-card">
+                <strong>${escHtml(g.recipient)}</strong>
+                <small>${escHtml(allItems.find(m => m.id === g.source)?.title || g.source)}</small>
+                <button type="button" data-grant-revoke="${escHtml(g.id)}">Revoke link</button>
+              </div>`).join('')}` : ''}
           </section>
         </div>
         ${
           !currentUser
-            ? '<p class="mk-backend-note">Local preview mode: invites &amp; permissions save immediately on this device and prepare email/link invites. Connect Supabase in <code>.env</code> for server-enforced email verification and live cross-device revocation.</p>'
+            ? '<p class="mk-backend-note">Preview only. Sign in to share memories from your account. Local previews stay on this device.</p>'
             : ''
         }
       `;
@@ -2331,12 +2303,12 @@
         submitBtn.disabled = true;
         submitBtn.textContent = editingInvite ? 'Saving…' : 'Creating invite…';
 
-        const list = loadInvites();
+        const list = invites.slice();
         const existingIdx = editingInvite
           ? list.findIndex((x) => x.id === editingInvite.id)
           : list.findIndex((x) => x.email === draft.email);
 
-        const inviteObj = {
+        let inviteObj = {
           id: existingIdx >= 0 ? list[existingIdx].id : (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
           email: draft.email,
           displayName: draft.displayName,
@@ -2348,18 +2320,25 @@
           createdAt: existingIdx >= 0 ? list[existingIdx].createdAt : new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           cloudSynced: false,
-          cloudGrantIds: existingIdx >= 0 ? list[existingIdx].cloudGrantIds || [] : [],
         };
 
-        if (currentUser) {
-          const res = await syncInviteToCloudGrants(inviteObj, allItems);
-          inviteObj.cloudSynced = res.errors === 0 && res.synced > 0;
-          inviteObj.cloudGrantIds = [...new Set([...(inviteObj.cloudGrantIds || []), ...(res.grantIds || [])])];
+        try {
+          // The invite itself authorizes media reads. Duplicating it as one grant
+          // per photo leaves access behind after an edit or revocation.
+          if (currentUser) {
+            const res = await apiFetch('/api/invites', { method: 'POST', body: inviteObj });
+            if (!res?.item) throw new Error('No saved invite was returned.');
+            inviteObj = res.item;
+          }
+          if (existingIdx >= 0) list[existingIdx] = inviteObj;
+          else list.unshift(inviteObj);
+          if (!currentUser) saveInvites(list);
+          invites = list;
+        } catch (err) {
+          formStatus = { type: 'error', text: `Could not save invite: ${err.message}` };
+          renderDashboard();
+          return;
         }
-
-        if (existingIdx >= 0) list[existingIdx] = inviteObj;
-        else list.unshift(inviteObj);
-        saveInvites(list);
 
         if (editingInvite) {
           openFriendAccessDialog(null, null);
@@ -2376,21 +2355,23 @@
         };
         formStatus = {
           type: 'success',
-          text: `Invite created for ${inviteObj.email}! Use "Copy link" or "Resend email" on the right to send it.`,
+          text: currentUser
+            ? `Invite saved for ${inviteObj.email}. Use "Copy link" or "Resend email" to share it.`
+            : 'Preview saved on this device. Sign in to share.',
         };
         renderDashboard();
       };
 
       dialog.querySelectorAll('[data-iac-preview]').forEach((btn) => {
         btn.onclick = () => {
-          const inv = loadInvites().find((i) => i.id === btn.dataset.iacPreview);
+          const inv = invites.find((i) => i.id === btn.dataset.iacPreview);
           if (inv) renderFriendPreviewDialog(dialog, inv, allItems, renderDashboard);
         };
       });
 
       dialog.querySelectorAll('[data-iac-copy]').forEach((btn) => {
         btn.onclick = async () => {
-          const inv = loadInvites().find((i) => i.id === btn.dataset.iacCopy);
+          const inv = invites.find((i) => i.id === btn.dataset.iacCopy);
           if (!inv) return;
           const url = buildInviteLink(inv);
           try {
@@ -2405,7 +2386,7 @@
 
       dialog.querySelectorAll('[data-iac-resend]').forEach((btn) => {
         btn.onclick = async () => {
-          const inv = loadInvites().find((i) => i.id === btn.dataset.iacResend);
+          const inv = invites.find((i) => i.id === btn.dataset.iacResend);
           if (!inv) return;
           if (currentUser && /^[0-9a-f-]{36}$/i.test(inv.id) && cachedConfig?.emailEnabled) {
             btn.disabled = true;
@@ -2429,15 +2410,26 @@
         btn.onclick = () => openFriendAccessDialog(null, btn.dataset.iacEdit);
       });
 
-      dialog.querySelectorAll('[data-iac-revoke]').forEach((btn) => {
+      dialog.querySelectorAll('[data-iac-revoke], [data-grant-revoke]').forEach((btn) => {
         btn.onclick = async () => {
-          const inv = loadInvites().find((i) => i.id === btn.dataset.iacRevoke);
-          if (!inv) return;
-          if (!confirm(`Revoke access for ${inv.displayName || inv.email}? They will no longer be able to view or hear shared memories.`)) return;
+          const grant = grants.find((g) => g.id === btn.dataset.grantRevoke);
+          const inv = invites.find((i) => i.id === btn.dataset.iacRevoke);
+          if (!grant && !inv) return;
+          const email = grant?.recipient || inv.email;
+          if (!confirm(`Revoke this ${grant ? 'link' : 'invite'} for ${email}?`)) return;
           btn.disabled = true;
-          await revokeInviteCloudGrants(inv);
-          saveInvites(loadInvites().filter((i) => i.id !== inv.id));
-          formStatus = { type: 'success', text: `Access revoked for ${inv.email}.` };
+          try {
+            if (currentUser) {
+              const path = grant ? 'media-grants' : 'invites';
+              await apiFetch(`/api/${path}/${encodeURIComponent((grant || inv).id)}`, { method: 'DELETE' });
+            }
+            if (grant) grants = grants.filter((g) => g !== grant);
+            else invites = invites.filter((i) => i !== inv);
+            if (!currentUser) saveInvites(invites);
+            formStatus = { type: 'success', text: `Revoked ${grant ? 'link' : 'invite'} for ${email}.` };
+          } catch (err) {
+            formStatus = { type: 'error', text: `Could not revoke access: ${err.message}` };
+          }
           renderDashboard();
         };
       });
@@ -2466,35 +2458,48 @@
   const ready = loadConfig();
   startDialogObserver();
 
-  // Dedicated Friend Listen-Only Gallery when opening /?shared=<inviteId>
-  const sharedParam = new URLSearchParams(location.search).get('shared');
-  if (sharedParam && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sharedParam)) {
-    ready.then(async (cfg) => {
-      if (!cfg?.configured) return;
-      try {
-        const res = await apiFetch(`/api/invites/view/${encodeURIComponent(sharedParam)}`);
-        if (!res?.invite) return;
-        const dialog = document.querySelector('dialog');
-        if (!dialog) return;
-        const items = (res.items || []).map((m) => ({
-          ...m,
-          media: toDisplayUrl(m.media),
-          voice: toDisplayUrl(m.voice),
-        }));
-        renderFriendPreviewDialog(
-          dialog,
-          {
-            ...res.invite,
-            scope: 'all', // Items are already strictly filtered server-side
-          },
-          items,
-          () => dialog.close()
-        );
-        if (!dialog.open) dialog.showModal();
-      } catch {
-        // Leave fallback handling to media_grants / auth prompt
+  // Supabase sends a single-use recovery code. Remove it before the journal
+  // starts, and never fall back to changing an unrelated signed-in account.
+  const recoveryUrl = new URL(location.href);
+  if (recoveryUrl.searchParams.get('reset') === '1') {
+    const recoveryCode = recoveryUrl.searchParams.get('code');
+    history.replaceState(null, '', location.pathname);
+    document.addEventListener('DOMContentLoaded', () => {
+      const dialog = document.querySelector('dialog');
+      dialog.classList.add('mk-auth-modal');
+      dialog.innerHTML = `
+        <div class="row"><h2 id="dialogTitle">Reset password</h2>
+          <button type="button" data-a="close" aria-label="Close">✕</button></div>
+        <form class="mk-auth-form" id="mkRecovery">
+          <label>New password<input name="password" autocomplete="new-password" type="password" required minlength="10" maxlength="128"></label>
+          <label>Confirm password<input name="confirmPassword" autocomplete="new-password" type="password" required></label>
+          <button class="orange" type="submit">Update password</button>
+        </form>`;
+      const form = dialog.querySelector('form');
+      if (!recoveryCode) {
+        form.remove();
+        showStatus(dialog, 'This link is incomplete or expired. Request another reset link.');
       }
-    });
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const password = form.elements.password.value;
+        if (password !== form.elements.confirmPassword.value) {
+          return showStatus(form, 'Passwords do not match.');
+        }
+        const submit = form.querySelector('button');
+        submit.disabled = true;
+        try {
+          await apiFetch('/api/auth/update-password', { method: 'POST', body: { recoveryCode, password } });
+          form.reset();
+          form.remove();
+          if (dialog.open) showStatus(dialog, 'Password updated. Sign in with your new password.', 'success');
+        } catch (err) {
+          showStatus(form, err.message);
+          submit.disabled = false;
+        }
+      };
+      dialog.showModal();
+    }, { once: true });
   }
 
   // Surface Google Drive callback status once.
@@ -2520,6 +2525,7 @@
 
   window.__MUSAFIR_AUTH__ = {
     ready,
+    openSharedInvite,
     safeMediaUrl,
     apiFetch,
     uploadMedia,

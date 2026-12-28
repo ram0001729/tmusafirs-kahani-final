@@ -21,6 +21,7 @@ const db = {
   driveFiles: new Map(), // file_id -> row
   memories: new Map(),
   grants: new Map(),
+  invites: [],
   remoteDriveFiles: new Map(), // file_id -> { id, name, mimeType, size, parents, bytes }
   remoteDeleted: [],
   revokedTokens: [],
@@ -34,6 +35,7 @@ function resetAll() {
   db.driveFiles.clear();
   db.memories.clear();
   db.grants.clear();
+  db.invites = [];
   db.remoteDriveFiles.clear();
   db.remoteDeleted = [];
   db.revokedTokens = [];
@@ -164,6 +166,11 @@ function makeMockSupabase() {
       }
     }
 
+    if (table === 'invites') {
+      const invites = db.invites.filter((row) => row.owner === eq('owner') &&
+        row.email === eq('email') && row.email === user.email);
+      return sendJson(res, 200, invites);
+    }
     if (table === 'circle_posts') {
       return sendJson(res, 200, []);
     }
@@ -456,6 +463,13 @@ describe('Google Drive file storage', () => {
 
     // Stranger denied; granted friend allowed!
     assert.equal((await reqApi('/api/drive/files/good_file_98765', { cookie: strangerC })).status, 403);
+    db.invites.push({ owner: owner.id, email: friend.email, scope: 'media', media_ids: [mem.json.item.id] });
+    const byInvite = await reqApi('/api/drive/files/good_file_98765', { cookie: friendC });
+    assert.equal(byInvite.status, 200);
+    assert.deepEqual(byInvite.buf, SAMPLE_BYTES);
+    db.invites = [];
+    assert.equal((await reqApi('/api/drive/files/good_file_98765', { cookie: friendC })).status, 403);
+
     const grant = await reqApi('/api/media-grants', {
       method: 'POST',
       cookie: ownerC,

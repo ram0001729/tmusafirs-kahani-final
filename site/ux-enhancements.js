@@ -5,9 +5,7 @@
 (() => {
   'use strict';
 
-  const DRAFT_KEY = 'mkMemoryDraft';
-  const ALBUM_KEY = 'mkExtraMedia';
-  const TRIP_META_KEY = 'mkTripMeta';
+  const journalKey = (name) => `${name}:${window.__MUSAFIR_AUTH__?.getUser?.()?.id || 'device'}`;
   const JOURNAL_PROMPTS = [
     'What was the best meal today?',
     'What sound reminded me of home?',
@@ -42,12 +40,14 @@
   // 1. Custom Warm Toast Stack & Non-Blocking Alert Override
   // ---------------------------------------------------------------------------
   function getToastStack() {
-    let stack = document.querySelector('.mk-toast-stack');
+    // Modal dialogs sit above the document's stacking contexts.
+    const host = document.querySelector('dialog[open]') || document.body;
+    let stack = host.querySelector(':scope > .mk-toast-stack');
     if (!stack) {
       stack = document.createElement('div');
       stack.className = 'mk-toast-stack';
       stack.setAttribute('aria-live', 'polite');
-      document.body.appendChild(stack);
+      host.appendChild(stack);
     }
     return stack;
   }
@@ -83,7 +83,7 @@
   window.alert = (msg) => showToast(msg, { type: /error|fail|could not|invalid|unavailable/i.test(String(msg)) ? 'error' : 'info', duration: 5200 });
 
   // ---------------------------------------------------------------------------
-  // 2. IndexedDB helper for Undo Delete & Tourist -> Dream Pinning
+  // 2. Browser storage for mini-albums and dream destinations
   // ---------------------------------------------------------------------------
   function idbOpen() {
     return new Promise((resolve, reject) => {
@@ -98,6 +98,7 @@
     const db = await idbOpen();
     return new Promise((resolve, reject) => {
       const r = db.transaction('keyval', 'readonly').objectStore('keyval').get(key);
+      db.close();
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);
     });
@@ -107,61 +108,38 @@
     const db = await idbOpen();
     return new Promise((resolve, reject) => {
       const tx = db.transaction('keyval', 'readwrite');
-      tx.objectStore('keyval').put(val, key);
+      const store = tx.objectStore('keyval');
+      if (val === undefined) store.delete(key);
+      else store.put(val, key);
+      db.close();
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   }
 
-  // Intercept Delete clicks in capture phase so we can snapshot the memory for Undo toast!
-  document.addEventListener(
-    'click',
-    async (ev) => {
-      const btn = ev.target.closest?.('[data-a^="delete:"]');
-      if (!btn) return;
-      const id = btn.dataset.a.slice('delete:'.length);
-      const mem = window.__MUSAFIR_MEMORIES__?.().items?.find((m) => m.id === id);
-      if (!mem) return;
-      const snapshot = { ...mem };
-      // Wait briefly for the user to confirm deletion in the bundled handler
-      setTimeout(async () => {
-        const stillThere = window.__MUSAFIR_MEMORIES__?.().items?.some((m) => m.id === id);
-        if (stillThere) return;
-        showToast(`Deleted “${snapshot.title}”`, {
-          actionLabel: 'Undo',
-          duration: 6500,
-          onAction: async () => {
-            try {
-              const user = window.__MUSAFIR_AUTH__?.getUser?.();
-              if (user) {
-                const { id: _i, owner: _o, revision: _r, ...entry } = snapshot;
-                await window.__MUSAFIR_AUTH__.apiFetch(`/api/memories/${encodeURIComponent(id)}`, {
-                  method: 'PUT',
-                  body: { id, entry },
-                });
-              } else {
-                const list = (await idbGet('entries')) || [];
-                if (!list.some((x) => x.id === snapshot.id)) {
-                  list.unshift(snapshot);
-                  await idbSet('entries', list);
-                }
-              }
-              showToast('Memory restored!', { type: 'success' });
-              setTimeout(() => location.reload(), 650);
-            } catch (err) {
-              showToast(`Could not undo: ${err.message}`, { type: 'error' });
-            }
-          },
-        });
-      }, 600);
-    },
-    true
-  );
+  // Offer Undo only after the journal has actually committed the deletion.
+  window.addEventListener('musafir:deleted', ({ detail: { memory, restore } }) => {
+    const key = `${journalKey('mkExtraMedia')}:${memory.id}`;
+    const cleanup = setTimeout(() => idbSet(key, undefined).catch(() => {}), 6500);
+    showToast(`Deleted “${memory.title}”`, {
+      actionLabel: 'Undo',
+      duration: 6500,
+      onAction: async () => {
+        try {
+          clearTimeout(cleanup);
+          await restore();
+          showToast('Memory restored!', { type: 'success' });
+        } catch (err) {
+          showToast(`Could not undo: ${err.message}`, { type: 'error' });
+        }
+      },
+    });
+  });
 
   // ---------------------------------------------------------------------------
   // 3. Live Sync Status Pill in Header
   // ---------------------------------------------------------------------------
-  let syncState = 'local'; // 'local' | 'syncing' | 'synced' | 'offline'
+  let pendingWrites = 0;
 
   function updateSyncPill() {
     const aside = document.querySelector('header .bar aside');
@@ -177,7 +155,10 @@
     }
     const online = navigator.onLine;
     const user = window.__MUSAFIR_AUTH__?.getUser?.();
-    const state = !online ? 'offline' : syncState === 'syncing' ? 'syncing' : user ? 'synced' : 'local';
+    const state = !online ? 'offline' : pendingWrites > 0 ? 'syncing' : user ? 'synced' : 'local';
+    // Child-list mutations queue a new observer callback after this one returns.
+    if (pill.dataset.state === state) return;
+    pill.dataset.state = state;
     pill.className = `mk-sync-pill ${state}`;
     const label =
       state === 'offline' ? 'Offline' : state === 'syncing' ? 'Syncing…' : state === 'synced' ? 'Synced' : 'Local';
@@ -190,7 +171,9 @@
   });
   window.addEventListener('offline', () => {
     updateSyncPill();
-    showToast('You are offline — memories still save locally', { duration: 3500 });
+    showToast(window.__MUSAFIR_AUTH__?.getUser?.()
+      ? 'Offline. Reconnect before saving to your account.'
+      : 'You are offline — memories still save locally', { duration: 3500 });
   });
 
   // Wrap fetch softly to pulse "Syncing…" for /api/ writes
@@ -199,14 +182,14 @@
     const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
     const isApiWrite = url.includes('/api/') && args[1]?.method && args[1].method !== 'GET';
     if (isApiWrite) {
-      syncState = 'syncing';
+      pendingWrites++;
       updateSyncPill();
     }
     try {
       return await origFetch(...args);
     } finally {
       if (isApiWrite) {
-        syncState = 'synced';
+        pendingWrites--;
         setTimeout(updateSyncPill, 350);
       }
     }
@@ -276,9 +259,6 @@
   let activeAnimId = null;
   let activeTimerId = null;
   let activeRecog = null;
-  let activeStream = null;
-  let stagedExtraMedia = []; // Array of { type: 'image'|'video', dataUrl }
-
   function stopLiveAudioVisuals() {
     if (activeAnimId) cancelAnimationFrame(activeAnimId);
     if (activeTimerId) clearInterval(activeTimerId);
@@ -287,10 +267,6 @@
     if (activeRecog) {
       try { activeRecog.stop(); } catch {}
       activeRecog = null;
-    }
-    if (activeStream) {
-      activeStream.getTracks().forEach((t) => t.stop());
-      activeStream = null;
     }
     if (activeAudioCtx) {
       try { activeAudioCtx.close(); } catch {}
@@ -310,11 +286,13 @@
     if (!form || form.dataset.mkUxBound) return;
     form.dataset.mkUxBound = '1';
 
-    stagedExtraMedia = [];
+    const stagedExtraMedia = [];
+    const draftKey = journalKey('mkMemoryDraft');
+    const albumKey = journalKey('mkExtraMedia');
 
     // 6a. Auto-save Draft (only for NEW memories)
     if (title === 'Add a memory') {
-      const savedDraft = readJson(DRAFT_KEY, null);
+      const savedDraft = readJson(draftKey, null);
       if (savedDraft && (savedDraft.title || savedDraft.note || savedDraft.place)) {
         const banner = document.createElement('div');
         banner.className = 'mk-draft-banner';
@@ -339,24 +317,21 @@
           showToast('Draft restored', { type: 'success', duration: 2500 });
         };
         banner.querySelector('#mkDiscardDraft').onclick = () => {
-          localStorage.removeItem(DRAFT_KEY);
+          localStorage.removeItem(draftKey);
           banner.remove();
         };
       }
 
-      let draftDebounce;
-      form.addEventListener('input', () => {
-        clearTimeout(draftDebounce);
-        draftDebounce = setTimeout(() => {
-          const snapshot = {};
-          for (const k of ['title', 'place', 'trip', 'date', 'mood', 'note', 'lat', 'lng']) {
-            if (form.elements[k]) snapshot[k] = form.elements[k].value;
-          }
-          if (snapshot.title || snapshot.note || snapshot.place) {
-            writeJson(DRAFT_KEY, snapshot);
-          }
-        }, 400);
-      });
+      const saveDraft = () => {
+        const snapshot = {};
+        for (const k of ['title', 'place', 'trip', 'date', 'mood', 'note', 'lat', 'lng']) {
+          if (form.elements[k]) snapshot[k] = form.elements[k].value;
+        }
+        if (snapshot.title || snapshot.note || snapshot.place) writeJson(draftKey, snapshot);
+        else localStorage.removeItem(draftKey);
+      };
+      form.addEventListener('input', saveDraft);
+      form.addEventListener('change', saveDraft);
     }
 
     // 6b. Smart Journal Prompt Chips inside Story card
@@ -393,21 +368,28 @@
       wrap.appendChild(listEl);
 
       let geoTimer;
-      placeEl.addEventListener('input', () => {
+      let search;
+      const cancelSearch = () => {
         clearTimeout(geoTimer);
+        search?.abort();
+        listEl.hidden = true;
+      };
+      placeEl.addEventListener('input', () => {
+        cancelSearch();
         const q = placeEl.value.trim();
-        if (q.length < 3) {
-          listEl.hidden = true;
-          return;
-        }
+        if (q.length < 3) return;
+        search = new AbortController();
+        const { signal } = search;
         geoTimer = setTimeout(async () => {
+          if (!listEl.isConnected || !dialog.open) return;
           try {
             const resp = await origFetch(
               `https://nominatim.openstreetmap.org/search?format=json&limit=4&q=${encodeURIComponent(q)}`,
-              { headers: { Accept: 'application/json' } }
+              { signal, headers: { Accept: 'application/json' } }
             );
             if (!resp.ok) return;
             const results = await resp.json();
+            if (signal.aborted) return;
             if (!Array.isArray(results) || !results.length || !listEl.isConnected) {
               listEl.hidden = true;
               return;
@@ -431,27 +413,28 @@
                   if (coords) coords.open = true;
                 }
                 listEl.hidden = true;
-                placeEl.dispatchEvent(new Event('input', { bubbles: true }));
+                placeEl.dispatchEvent(new Event('change', { bubbles: true }));
                 showToast('Map pin coordinates filled!', { type: 'success', duration: 2200 });
               };
             });
           } catch {
-            listEl.hidden = true;
+            if (!signal.aborted) listEl.hidden = true;
           }
         }, 420);
       });
 
-      document.addEventListener('click', (ev) => {
-        if (!wrap.contains(ev.target)) listEl.hidden = true;
+      form.addEventListener('click', (ev) => {
+        if (!wrap.contains(ev.target)) cancelSearch();
       });
+      dialog.addEventListener('close', cancelSearch, { once: true });
     }
 
     // 6d. Extra Multi-Photo / Video Mini-Album picker
-    const mediaCard = form.querySelector('.mk-mem-card');
+    const mediaCard = form.querySelector('#field-file')?.closest('.mk-mem-card');
     if (mediaCard && !form.querySelector('#mkAlbumInput')) {
       const albumWrap = document.createElement('div');
       albumWrap.innerHTML = `
-        <label style="margin-top:4px;font-size:12px;">Add extra photos/videos to this page (mini-album)
+        <label style="margin-top:4px;font-size:12px;">Extra photos/videos (saved in this browser only)
           <input id="mkAlbumInput" type="file" accept="image/*,video/*" multiple />
         </label>
         <div class="mk-album-strip" id="mkAlbumStrip" hidden></div>
@@ -465,7 +448,7 @@
         strip.innerHTML = stagedExtraMedia
           .map(
             (m, idx) => `<div class="mk-album-thumb">
-              ${m.type === 'video' ? `<video muted playsinline src="${m.dataUrl}"></video>` : `<img alt="" src="${m.dataUrl}">`}
+              ${m.type === 'video' ? `<video muted playsinline src="${esc(m.dataUrl)}"></video>` : `<img alt="" src="${esc(m.dataUrl)}">`}
               <button type="button" data-rm-extra="${idx}" aria-label="Remove">×</button>
             </div>`
           )
@@ -478,34 +461,58 @@
         });
       };
 
+      if (form.dataset.memoryId) {
+        albumIn.disabled = true;
+        idbGet(`${albumKey}:${form.dataset.memoryId}`).then((items) => {
+          if (Array.isArray(items)) stagedExtraMedia.push(...items);
+          renderStrip();
+          albumIn.disabled = false;
+        }).catch(() => {
+          albumWrap.remove();
+          showToast('Could not read the mini-album. You can still edit the memory.', { type: 'error' });
+        });
+      }
+
       albumIn.onchange = async () => {
-        const files = [...(albumIn.files || [])].slice(0, 8);
-        for (const f of files) {
-          if (!/^(image|video)\//i.test(f.type)) continue;
-          const dataUrl = await new Promise((res) => {
-            const r = new FileReader();
-            r.onload = () => res(String(r.result));
-            r.readAsDataURL(f);
-          });
-          stagedExtraMedia.push({ type: f.type.startsWith('video/') ? 'video' : 'image', dataUrl });
+        albumIn.disabled = true;
+        try {
+          for (const f of [...albumIn.files].slice(0, 8 - stagedExtraMedia.length)) {
+            if (!/^(image|video)\//i.test(f.type)) continue;
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(f);
+            });
+            stagedExtraMedia.push({ type: f.type.startsWith('video/') ? 'video' : 'image', dataUrl });
+          }
+        } catch {
+          showToast('Could not read an album file.', { type: 'error' });
+        } finally {
+          albumIn.disabled = false;
+          albumIn.value = '';
+          renderStrip();
         }
-        albumIn.value = '';
-        renderStrip();
       };
+      form.addEventListener('submit', (ev) => {
+        if (!albumIn.isConnected || !albumIn.disabled) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        showToast('Wait for the mini-album to finish loading.', { type: 'info' });
+      }, true);
     }
 
     // 6e. Live Audio Waveform + Timer + Voice-to-Text Transcription on #record click
     const recBtn = form.querySelector('#record');
     if (recBtn && !recBtn.dataset.mkWaveBound) {
       recBtn.dataset.mkWaveBound = '1';
-      let isRecordingUi = false;
       const liveBox = document.createElement('div');
       liveBox.className = 'mk-recorder-live';
       liveBox.hidden = true;
       liveBox.innerHTML = `
         <div class="mk-recorder-top">
           <span><span class="mk-live-dot"></span>Recording voice note…</span>
-          <time id="mkRecTime">00:00 / 05:00</time>
+          <time id="mkRecTime">00:00</time>
         </div>
         <canvas class="mk-live-canvas" id="mkLiveCanvas" width="420" height="52"></canvas>
         <div class="mk-transcript-box" id="mkTranscript" hidden></div>
@@ -521,16 +528,17 @@
         showToast('Transcript inserted into story!', { type: 'success', duration: 2400 });
       };
 
-      recBtn.addEventListener('click', async () => {
-        if (isRecordingUi) {
-          isRecordingUi = false;
+      // Use the recorder's stream. A second getUserMedia call can outlive a
+      // denied or cancelled recording and keep the microphone active.
+      recBtn.addEventListener('musafir:recording', ({ detail: recorder }) => {
+        stopLiveAudioVisuals();
+        const topSpan = liveBox.querySelector('.mk-recorder-top span');
+        topSpan.innerHTML = '<span class="mk-live-dot"></span>Recording voice note…';
+        recorder.addEventListener('stop', () => {
+          if (!recBtn.isConnected) return;
           stopLiveAudioVisuals();
-          liveBox.querySelector('.mk-live-dot')?.remove();
-          const topSpan = liveBox.querySelector('.mk-recorder-top span');
-          if (topSpan) topSpan.textContent = 'Recording saved';
-          return;
-        }
-        isRecordingUi = true;
+          topSpan.textContent = 'Recording stopped';
+        }, { once: true });
         transcriptText = '';
         liveBox.hidden = false;
         const timeEl = liveBox.querySelector('#mkRecTime');
@@ -541,23 +549,23 @@
         tBox.hidden = true;
         insBtn.hidden = true;
 
+        timeEl.textContent = '00:00';
         const started = Date.now();
         activeTimerId = setInterval(() => {
           const sec = Math.floor((Date.now() - started) / 1000);
-          timeEl.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')} / 05:00`;
+          timeEl.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
         }, 500);
 
         // Web Audio real-time waveform bars
         try {
-          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           activeAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const src = activeAudioCtx.createMediaStreamSource(activeStream);
+          const src = activeAudioCtx.createMediaStreamSource(recorder.stream);
           const analyser = activeAudioCtx.createAnalyser();
           analyser.fftSize = 64;
           src.connect(analyser);
           const data = new Uint8Array(analyser.frequencyBinCount);
           const draw = () => {
-            if (!isRecordingUi) return;
+            if (recorder.state === 'inactive') return;
             analyser.getByteFrequencyData(data);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             const barW = canvas.width / data.length;
@@ -598,32 +606,29 @@
       });
     }
 
-    // Clear draft & save extra mini-album media on submit
-    form.addEventListener('submit', () => {
-      stopLiveAudioVisuals();
-      const memTitle = form.elements.title?.value?.trim();
-      if (stagedExtraMedia.length && memTitle) {
-        const albums = readJson(ALBUM_KEY, {});
-        albums[memTitle.toLowerCase()] = stagedExtraMedia;
-        writeJson(ALBUM_KEY, albums);
+    // Validation or network errors leave the draft intact. Commit the album
+    // using the actual ID, so two memories with the same title stay distinct.
+    form.addEventListener('musafir:saved', async ({ detail: id }) => {
+      if (title === 'Add a memory') localStorage.removeItem(draftKey);
+      if (form.querySelector('#mkAlbumInput') && (stagedExtraMedia.length || form.dataset.memoryId)) {
+        try {
+          await idbSet(`${albumKey}:${id}`, stagedExtraMedia);
+        } catch {
+          showToast('Memory saved, but the mini-album could not be stored.', { type: 'error' });
+        }
       }
-      if (title === 'Add a memory') {
-        localStorage.removeItem(DRAFT_KEY);
-      }
-      showToast('Saving memory…', { duration: 2000 });
     });
   }
 
-  // ---------------------------------------------------------------------------
   // 7. Render Multi-Photo Album inside Memory Reader Dialog
-  // ---------------------------------------------------------------------------
-  function enhanceReaderAlbum(dialog) {
-    if (!dialog?.open || dialog.querySelector('.mk-reader-gallery')) return;
-    const title = dialog.querySelector('#dialogTitle')?.textContent?.trim();
-    if (!title) return;
-    const albums = readJson(ALBUM_KEY, {});
-    const extra = albums[title.toLowerCase()];
-    if (!Array.isArray(extra) || !extra.length) return;
+  async function enhanceReaderAlbum(dialog) {
+    if (!dialog?.open) return;
+    const edit = dialog.querySelector('[data-a^="edit:"]');
+    if (!edit || edit.dataset.albumChecked) return;
+    edit.dataset.albumChecked = '1';
+    const id = edit.dataset.a.slice('edit:'.length);
+    const extra = await idbGet(`${journalKey('mkExtraMedia')}:${id}`).catch(() => null);
+    if (!edit.isConnected || !Array.isArray(extra) || !extra.length) return;
 
     const strip = document.createElement('div');
     strip.className = 'mk-reader-gallery';
@@ -669,9 +674,9 @@
     }
 
     // 8b. Upgrade numbered .geoPin markers into circular photo thumbnail pins
-    const mappedItems = (window.__MUSAFIR_MEMORIES__?.().items || []).filter(
+    const mappedItems = isMap ? (window.__MUSAFIR_MEMORIES__?.().mapped || []).filter(
       (m) => Number.isFinite(m.lat) && Number.isFinite(m.lng) && Math.abs(m.lat) <= 85.05 && Math.abs(m.lng) <= 180
-    );
+    ) : [];
     document.querySelectorAll('.geoPin').forEach((pin) => {
       if (pin.classList.contains('mk-photo-pin')) return;
       const idx = Number.parseInt(pin.textContent, 10) - 1;
@@ -725,7 +730,8 @@
     if (isTripPage && !document.querySelector('.mk-trip-cover')) {
       const tripName = toolsHeading.childNodes[0]?.textContent?.trim() || '';
       if (tripName) {
-        const metaMap = readJson(TRIP_META_KEY, {});
+        const metaKey = journalKey('mkTripMeta');
+        const metaMap = readJson(metaKey, {});
         const info = metaMap[tripName] || { intro: 'Edit to add your trip summary, dates, or mood note.' };
         const box = document.createElement('div');
         box.className = 'mk-trip-cover';
@@ -734,7 +740,7 @@
           const next = prompt(`Short intro note for “${tripName}”:`, metaMap[tripName]?.intro || '');
           if (next === null) return;
           metaMap[tripName] = { intro: next.trim() };
-          writeJson(TRIP_META_KEY, metaMap);
+          writeJson(metaKey, metaMap);
           box.querySelector('p').textContent = next.trim() || 'Add a short note for this trip.';
           showToast('Trip intro saved!', { type: 'success' });
         };
