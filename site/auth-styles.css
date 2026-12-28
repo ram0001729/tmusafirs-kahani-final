@@ -1,0 +1,1997 @@
+/* Musafir's Kahani — Auth & Backend Bridge styles (matches existing dialog theme) */
+
+.mk-auth-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid #383a40;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mk-auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mk-auth-tabs button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #383a40;
+  background: transparent;
+  color: #d7d8dc;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mk-auth-tabs button[aria-selected="true"] {
+  background: rgba(242, 138, 63, 0.16);
+  border-color: var(--accent, #f28a3f);
+  color: var(--accent, #f28a3f);
+}
+
+.mk-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mk-auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #d7d8dc;
+}
+
+.mk-auth-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #3f424a;
+  background: #121316;
+  color: #fff;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.mk-auth-form input:focus {
+  outline: 2px solid var(--accent, #f28a3f);
+  outline-offset: 1px;
+}
+
+.mk-auth-hint {
+  font-size: 12px;
+  color: #a1a5b0;
+  margin: 0;
+}
+
+.mk-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #9aa0ad;
+}
+
+.mk-auth-divider::before,
+.mk-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #383a40;
+}
+
+.mk-auth-status {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.mk-auth-status.error {
+  background: rgba(235, 87, 87, 0.14);
+  border: 1px solid rgba(235, 87, 87, 0.45);
+  color: #ffb3b3;
+}
+
+.mk-auth-status.success {
+  background: rgba(46, 204, 113, 0.14);
+  border: 1px solid rgba(46, 204, 113, 0.45);
+  color: #b7f2cf;
+}
+
+.mk-account-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #383a40;
+  font-size: 13px;
+}
+
+.mk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(46, 204, 113, 0.16);
+  color: #9ff0bf;
+}
+
+.mk-badge.warn {
+  background: rgba(242, 184, 75, 0.18);
+  color: #ffd98a;
+}
+
+.mk-danger-zone {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #383a40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mk-btn-danger {
+  border: 1px solid rgba(235, 87, 87, 0.55);
+  color: #ffb3b3;
+  background: rgba(235, 87, 87, 0.1);
+}
+
+.mk-btn-danger:hover {
+  background: rgba(235, 87, 87, 0.22);
+}
+
+.mk-backend-note {
+  font-size: 12px;
+  color: #a1a5b0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed #3f424a;
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+
+.mk-drive-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 12px;
+  border: 1px solid #383a40;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mk-drive-card h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.mk-drive-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #b7bac4;
+  line-height: 1.4;
+}
+
+.mk-drive-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mk-drive-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #b7bac4;
+}
+
+.mk-drive-select select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #3f424a;
+  background: #121316;
+  color: #fff;
+  font-size: 13px;
+}
+
+/* Home-vibe banner styling for Diary, Trips, Timeline, and Explore */
+section.mk-page-banner {
+  min-height: 360px;
+  height: auto;
+  margin-bottom: 24px;
+}
+
+section.mk-page-banner .hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 28px;
+}
+
+section.mk-page-banner .stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin: 6px 0 4px;
+}
+
+section.mk-page-banner .stats h3 {
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.mk-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.mk-banner-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-weight: 700;
+}
+
+/* Quick Share button right beside the Favorite heart button on memory cards */
+.print .mk-share-btn {
+  position: absolute;
+  top: 11px;
+  right: 54px;
+  width: 37px;
+  height: 37px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* Friends Access Manager modal */
+.mk-share-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #383a40;
+  background: rgba(255, 255, 255, 0.04);
+  margin: 10px 0 14px;
+}
+
+.mk-share-card img,
+.mk-share-card video {
+  width: 72px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.mk-share-card-info strong {
+  display: block;
+  font-size: 14px;
+}
+
+.mk-share-card-info small {
+  color: #b7bac4;
+  font-size: 12px;
+}
+
+.mk-access-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(242, 184, 75, 0.16);
+  color: #ffd98a;
+  margin-bottom: 8px;
+}
+
+.mk-access-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+
+.mk-access-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #383a40;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mk-access-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mk-access-row-meta strong {
+  font-size: 13px;
+}
+
+.mk-access-row-meta small {
+  font-size: 12px;
+  color: #a8adba;
+}
+
+.mk-access-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mk-access-row-actions button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+
+.mk-access-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+
+.mk-access-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #d7d8dc;
+}
+
+.mk-access-form input,
+.mk-access-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #3f424a;
+  background: #121316;
+  color: #fff;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.mk-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.mk-section-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* Map View Switcher (Street / General / Altitude / Tourist places) */
+.mk-map-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: rgba(24, 28, 32, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.mk-map-mode-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mk-map-mode-btns button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #eef1f5 !important;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mk-map-mode-btns button[aria-pressed="true"] {
+  background: var(--accent, #fc804f) !important;
+  border-color: var(--accent, #fc804f) !important;
+  color: #1b1009 !important;
+}
+
+.mk-region-chips button[aria-pressed="true"] {
+  background: #ffd166 !important;
+  border-color: #ffd166 !important;
+  color: #1f1708 !important;
+}
+
+.mk-altitude-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #d4d8df;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.mk-altitude-bar {
+  flex: 1;
+  max-width: 260px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3f8f54 0%, #c9c37a 30%, #b57b4c 60%, #7d5646 82%, #f4f6f9 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.mk-tourist-panel {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mk-region-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mk-region-chips button {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef1f5;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mk-region-chips button[aria-pressed="false"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #eef1f5 !important;
+}
+
+.mk-tourist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.mk-tourist-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.mk-tourist-card:hover {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.1);
+}
+
+.mk-tourist-card strong {
+  font-size: 14px;
+  color: #fff;
+}
+
+.mk-tourist-card small {
+  font-size: 12px;
+  color: #c7ccd6;
+}
+
+.mk-tourist-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #2b1d07;
+  background: #ffd166;
+  color: #2b1d07;
+  font-size: 14px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Sync Action Bar & Storage Guide Card */
+.mk-sync-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mk-sync-actions button {
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+.mk-sync-status {
+  font-size: 12px;
+  color: #b7f2cf;
+  margin: 4px 0 0;
+  line-height: 1.4;
+}
+
+.mk-sync-status.warn {
+  color: #ffd98a;
+}
+
+.mk-storage-guide {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #383a40;
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mk-storage-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mk-storage-guide h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #fff;
+}
+
+.mk-storage-guide .mk-guide-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #b7bac4;
+}
+
+.mk-guide-item {
+  padding-left: 10px;
+  border-left: 2px solid var(--accent, #fc804f);
+}
+
+.mk-guide-item h4 {
+  margin: 0 0 3px;
+  font-size: 13px;
+  color: #fff;
+}
+
+.mk-guide-item p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.48;
+  color: #cfd3dc;
+}
+
+/* ---------------------------------------------------------------------------
+ * Invite & Access Control Dashboard (Two-column modal)
+ * ------------------------------------------------------------------------- */
+dialog.mk-invite-modal {
+  width: min(96%, 980px);
+  max-width: 980px;
+}
+
+.mk-iac-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #383a40;
+}
+
+.mk-iac-header-text h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #fff;
+}
+
+.mk-iac-header-text p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #b7bac4;
+  line-height: 1.45;
+}
+
+.mk-iac-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mk-owner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  background: rgba(252, 128, 79, 0.16);
+  border: 1px solid rgba(252, 128, 79, 0.45);
+  color: #ffb595;
+  white-space: nowrap;
+}
+
+.mk-iac-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .mk-iac-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mk-iac-card {
+  border: 1px solid #383a40;
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mk-iac-card h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #fff;
+}
+
+.mk-iac-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #a8adba;
+}
+
+.mk-iac-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.mk-iac-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d7d8dc;
+}
+
+.mk-iac-form input[type="email"],
+.mk-iac-form input[type="text"],
+.mk-iac-form textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #3f424a;
+  background: #121316;
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.mk-iac-form textarea {
+  min-height: 76px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.mk-iac-form input:focus,
+.mk-iac-form textarea:focus {
+  outline: 2px solid var(--accent, #fc804f);
+  outline-offset: 1px;
+}
+
+.mk-scope-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mk-scope-tabs button {
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #3f424a;
+  background: transparent;
+  color: #d7d8dc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mk-scope-tabs button[aria-pressed="true"] {
+  background: rgba(252, 128, 79, 0.18);
+  border-color: var(--accent, #fc804f);
+  color: #ffb595;
+}
+
+.mk-picker-box {
+  max-height: 190px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid #383a40;
+  background: #121316;
+}
+
+.mk-pick-item {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+}
+
+.mk-pick-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.mk-pick-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 17px;
+  accent-color: var(--accent, #fc804f);
+  flex-shrink: 0;
+}
+
+.mk-pick-thumb {
+  width: 44px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.mk-pick-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mk-pick-meta strong {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk-pick-meta small {
+  font-size: 11px;
+  color: #9fa6b5;
+}
+
+.mk-iac-empty {
+  border: 1px dashed #3f424a;
+  border-radius: 12px;
+  padding: 28px 18px;
+  text-align: center;
+  color: #a8adba;
+}
+
+.mk-iac-empty strong {
+  display: block;
+  font-size: 15px;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.mk-iac-empty p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mk-people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.mk-person-card {
+  border: 1px solid #383a40;
+  border-radius: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mk-person-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mk-person-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(252, 128, 79, 0.22);
+  color: #ffb595;
+  font-weight: 800;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.mk-person-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.mk-person-info strong {
+  display: block;
+  font-size: 14px;
+  color: #fff;
+}
+
+.mk-person-info small {
+  display: block;
+  font-size: 12px;
+  color: #a8adba;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk-person-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mk-scope-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(100, 181, 246, 0.16);
+  color: #9ed2fb;
+}
+
+.mk-person-msg {
+  font-size: 12px;
+  color: #c7ccd6;
+  font-style: italic;
+  margin: 0;
+  padding: 7px 10px;
+  border-left: 2px solid #484d58;
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 0 8px 8px 0;
+}
+
+.mk-person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mk-person-actions button {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+.mk-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.mk-preview-item {
+  border: 1px solid #383a40;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #14161a;
+  display: flex;
+  flex-direction: column;
+}
+
+.mk-preview-item img,
+.mk-preview-item video {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+.mk-preview-item-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mk-preview-item-body strong {
+  font-size: 14px;
+  color: #fff;
+}
+
+.mk-preview-item-body small {
+  font-size: 12px;
+  color: #a8adba;
+}
+
+.mk-preview-item-body audio {
+  width: 100%;
+  height: 34px;
+  margin-top: 4px;
+}
+
+.mk-edit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: rgba(100, 181, 246, 0.14);
+  border: 1px solid rgba(100, 181, 246, 0.35);
+  color: #b7defc;
+}
+
+/* ---------------------------------------------------------------------------
+ * Add / Edit Memory & Time Capsule Form — Matches Day / Sunset / Night vibe
+ * Uses the site's exact Fraunces, Caveat, Manrope & theme CSS variables.
+ * ------------------------------------------------------------------------- */
+dialog.mk-memory-modal {
+  width: min(95%, 720px);
+  max-width: 720px;
+  max-height: 90dvh;
+  padding: 0;
+  border-radius: 26px;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  border: 2px solid var(--edge, #92aa8e) !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38), 0 4px 0 var(--shadow, #234935);
+  overflow-y: auto;
+}
+
+dialog.mk-memory-modal > .row {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin: 0;
+  padding: 20px 26px 14px;
+  background: var(--control, #fffbe9);
+  border-bottom: 1.5px dashed var(--edge, #92aa8e);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+dialog.mk-memory-modal #dialogTitle {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 600;
+  color: var(--label, #214c3f);
+  letter-spacing: -0.02em;
+}
+
+.mk-mem-subtitle {
+  margin: 2px 0 0;
+  font-family: Caveat, cursive;
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--solid, #206752);
+}
+
+dialog.mk-memory-modal > .row [data-a="close"] {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--edge, #92aa8e);
+  background: var(--letter, #e5eed7);
+  color: var(--label, #214c3f);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+dialog.mk-memory-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 26px 26px;
+}
+
+.mk-mem-card {
+  border: 1.5px solid var(--edge, #92aa8e);
+  border-radius: 18px;
+  padding: 16px;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 42%, var(--control, #fffbe9));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mk-mem-card-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--solid, #206752);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mk-mem-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  dialog.mk-memory-modal > .row {
+    padding: 16px 18px 12px;
+  }
+  dialog.mk-memory-modal form {
+    padding: 16px 18px 22px;
+  }
+  .mk-mem-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+dialog.mk-memory-modal form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--label, #214c3f);
+  margin: 0;
+}
+
+dialog.mk-memory-modal form input[type="text"],
+dialog.mk-memory-modal form input[type="date"],
+dialog.mk-memory-modal form input[type="number"],
+dialog.mk-memory-modal form select,
+dialog.mk-memory-modal form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px !important;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  padding: 11px 13px !important;
+  font-family: "Manrope Variable", Manrope, sans-serif;
+  font-size: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+dialog.mk-memory-modal form input#field-title {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 12px 14px !important;
+}
+
+dialog.mk-memory-modal form textarea[name="note"] {
+  min-height: 110px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+dialog.mk-memory-modal form input:focus,
+dialog.mk-memory-modal form select:focus,
+dialog.mk-memory-modal form textarea:focus {
+  outline: none !important;
+  border-color: var(--solid, #206752) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pop, #ffcb57) 45%, transparent) !important;
+}
+
+dialog.mk-memory-modal form input::placeholder,
+dialog.mk-memory-modal form textarea::placeholder {
+  color: color-mix(in srgb, var(--label, #214c3f) 48%, transparent);
+}
+
+/* Friendly file upload dropzone styling */
+.mk-mem-media-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+@media (max-width: 560px) {
+  .mk-mem-media-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+dialog.mk-memory-modal form input[type="file"] {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  border-radius: 12px !important;
+  padding: 9px 11px !important;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+dialog.mk-memory-modal form input[type="file"]::file-selector-button {
+  border: 1px solid var(--edge, #92aa8e);
+  background: var(--letter, #e5eed7);
+  color: var(--label, #214c3f);
+  border-radius: 8px;
+  padding: 6px 11px;
+  margin-right: 10px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mk-file-preview {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  display: block;
+}
+
+/* Mood selector pills */
+.mk-mood-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.mk-mood-pill {
+  min-height: 36px !important;
+  padding: 6px 13px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.mk-mood-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--solid, #206752) !important;
+}
+
+.mk-mood-pill[aria-pressed="true"] {
+  background: var(--solid, #206752) !important;
+  border-color: var(--solid, #206752) !important;
+  color: var(--on-solid, #fffced) !important;
+}
+
+/* Voice + GPS actions */
+.mk-voice-gps-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+dialog.mk-memory-modal #record,
+dialog.mk-memory-modal #loc,
+dialog.mk-memory-modal #camera {
+  border-radius: 999px !important;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  font-weight: 700;
+  padding: 9px 15px;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+dialog.mk-memory-modal #record:hover,
+dialog.mk-memory-modal #loc:hover,
+dialog.mk-memory-modal #camera:hover {
+  border-color: var(--solid, #206752) !important;
+  background: var(--letter, #e5eed7) !important;
+}
+
+dialog.mk-memory-modal audio {
+  width: 100%;
+  border-radius: 999px;
+}
+
+dialog.mk-memory-modal details {
+  border: 1.5px dashed var(--edge, #92aa8e);
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: var(--control, #fffbe9);
+}
+
+dialog.mk-memory-modal details summary {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--solid, #206752);
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+dialog.mk-memory-modal details[open] summary {
+  margin-bottom: 10px;
+}
+
+dialog.mk-memory-modal #sketch {
+  border: 1.5px solid var(--edge, #92aa8e);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+/* Sticky footer Save button */
+.mk-mem-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  margin: 4px -26px -26px;
+  padding: 14px 26px 18px;
+  background: linear-gradient(
+    to top,
+    var(--control, #fffbe9) 75%,
+    color-mix(in srgb, var(--control, #fffbe9) 0%, transparent)
+  );
+  border-top: 1.5px dashed var(--edge, #92aa8e);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mk-mem-footer small {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--label, #214c3f) 72%, transparent);
+}
+
+dialog.mk-memory-modal #save {
+  min-width: 170px;
+  min-height: 48px;
+  border-radius: 999px !important;
+  border: 2px solid var(--shadow, #234935) !important;
+  background: var(--pop, #ffcb57) !important;
+  color: #1f1b13 !important;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 3px 0 var(--shadow, #234935);
+  cursor: pointer;
+}
+
+dialog.mk-memory-modal #save:hover {
+  background: var(--pop-hover, #ffdf8d) !important;
+  transform: translateY(-1px);
+}
+
+dialog.mk-memory-modal #save:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--shadow, #234935);
+}
+
+:root[data-light="Night"] dialog.mk-memory-modal #save {
+  color: #17223c !important;
+}
+
+dialog.mk-memory-modal .capture {
+  margin: 0;
+}
+
+dialog.mk-memory-modal p {
+  margin: 0;
+  color: var(--label, #214c3f);
+}
+
+.mk-mem-helper {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--label, #214c3f) 68%, transparent);
+}
+
+.mk-drag-over {
+  border-color: var(--solid, #206752) !important;
+  background: var(--wash, #d5eac9) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pop, #ffcb57) 50%, transparent);
+}
+
+/* Sign In / Create Account modal polish (overrides bundled .signin button bloat) */
+dialog.mk-auth-modal {
+  width: min(94%, 490px) !important;
+}
+
+dialog.mk-auth-modal .signin {
+  border-bottom: none !important;
+  padding: 0 !important;
+}
+
+dialog.mk-auth-modal .mk-auth-subtitle {
+  margin: 2px 0 0;
+  font-size: 19px;
+}
+
+dialog.mk-auth-modal .mk-auth-panel {
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 18px !important;
+}
+
+dialog.mk-auth-modal .mk-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 0.85fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  background: var(--control, #fffbe9);
+}
+
+dialog.mk-auth-modal .mk-auth-tabs button {
+  width: auto !important;
+  min-height: 36px !important;
+  height: 36px;
+  padding: 0 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 700;
+  border: none !important;
+  background: transparent !important;
+  color: var(--label, #214c3f) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+
+dialog.mk-auth-modal .mk-auth-tabs button[aria-selected="true"] {
+  background: var(--solid, #206752) !important;
+  color: var(--on-solid, #fffced) !important;
+}
+
+dialog.mk-auth-modal .mk-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+dialog.mk-auth-modal .mk-pw-wrap input {
+  width: 100%;
+  padding-right: 68px !important;
+}
+
+dialog.mk-auth-modal .mk-pw-toggle {
+  position: absolute;
+  right: 6px;
+  width: auto !important;
+  min-width: 52px !important;
+  min-height: 32px !important;
+  height: 32px;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  font-weight: 700;
+  border-radius: 8px !important;
+  border: 1px solid var(--edge, #92aa8e) !important;
+  background: var(--letter, #e5eed7) !important;
+  color: var(--label, #214c3f) !important;
+  cursor: pointer;
+}
+
+dialog.mk-auth-modal .mk-auth-submit {
+  width: 100% !important;
+  min-height: 46px !important;
+  margin-top: 4px;
+  font-size: 15px !important;
+}
+
+dialog.mk-auth-modal .mk-auth-mode-note {
+  margin: 0;
+  font-size: 11.5px;
+  text-align: center;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--label, #214c3f) 66%, transparent) !important;
+}
+
+.mk-local-tools-fold {
+  margin: 12px 0;
+  border: 1.5px dashed var(--edge, #92aa8e);
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: var(--control, #fffbe9);
+}
+
+.mk-local-tools-fold summary {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--solid, #206752);
+  cursor: pointer;
+}
+
+.mk-local-tools-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Unified Travel-Journal Theme for ALL Forms, Modals & Controls
+ * Automatically adapts to Day / Sunset / Night while keeping dialog.theater
+ * dark & cinematic.
+ * ------------------------------------------------------------------------- */
+dialog:not(.theater) {
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  border: 2px solid var(--edge, #92aa8e) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.36), 0 4px 0 var(--shadow, #234935);
+}
+
+dialog:not(.theater)::backdrop {
+  background: color-mix(in srgb, var(--shadow, #234935) 55%, #00000033);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+dialog:not(.theater) h2,
+dialog:not(.theater) #dialogTitle {
+  font-family: Fraunces, Georgia, serif;
+  color: var(--label, #214c3f) !important;
+  letter-spacing: -0.02em;
+}
+
+dialog:not(.theater) h3 {
+  font-family: Fraunces, Georgia, serif;
+  color: var(--solid, #206752) !important;
+}
+
+dialog:not(.theater) h4 {
+  color: var(--label, #214c3f) !important;
+}
+
+dialog:not(.theater) p,
+dialog:not(.theater) small,
+dialog:not(.theater) label {
+  color: var(--label, #214c3f) !important;
+}
+
+dialog:not(.theater):not(.mk-memory-modal):not(.mk-invite-modal) > .row {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px dashed var(--edge, #92aa8e);
+}
+
+dialog:not(.theater) [data-a="close"] {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 50% !important;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--letter, #e5eed7) !important;
+  color: var(--label, #214c3f) !important;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+dialog:not(.theater) [data-a="close"]:hover {
+  background: var(--wash, #d5eac9) !important;
+}
+
+/* Form controls inside ALL dialogs (Dream destinations, Vault, Circles, Print, Rewind, Mochi, etc.) */
+dialog:not(.theater) form {
+  gap: 12px;
+}
+
+dialog:not(.theater) form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+dialog:not(.theater) label:has(> input[type="checkbox"]) {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+dialog:not(.theater) input[type="checkbox"] {
+  accent-color: var(--solid, #206752);
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+dialog:not(.theater) input[type="range"] {
+  accent-color: var(--solid, #206752);
+}
+
+dialog:not(.theater) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+dialog:not(.theater) select,
+dialog:not(.theater) textarea {
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  font-family: "Manrope Variable", Manrope, sans-serif;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+dialog:not(.theater) input::placeholder,
+dialog:not(.theater) textarea::placeholder {
+  color: color-mix(in srgb, var(--label, #214c3f) 50%, transparent) !important;
+}
+
+dialog:not(.theater) input:not([type="checkbox"]):not([type="range"]):focus,
+dialog:not(.theater) select:focus,
+dialog:not(.theater) textarea:focus {
+  outline: none !important;
+  border-color: var(--solid, #206752) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pop, #ffcb57) 45%, transparent) !important;
+}
+
+dialog:not(.theater) input[type="file"] {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--edge, #92aa8e) !important;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 40%, var(--control, #fffbe9)) !important;
+  color: var(--label, #214c3f) !important;
+  border-radius: 12px !important;
+  padding: 9px 11px !important;
+  font-size: 13px;
+}
+
+dialog:not(.theater) input[type="file"]::file-selector-button {
+  border: 1px solid var(--edge, #92aa8e);
+  background: var(--letter, #e5eed7);
+  color: var(--label, #214c3f);
+  border-radius: 8px;
+  padding: 6px 11px;
+  margin-right: 10px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Primary tactile buttons inside ALL dialogs */
+dialog:not(.theater) button.orange {
+  border-radius: 999px !important;
+  border: 2px solid var(--shadow, #234935) !important;
+  background: var(--pop, #ffcb57) !important;
+  color: #1f1b13 !important;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--shadow, #234935);
+}
+
+dialog:not(.theater) button.orange:hover:not(:disabled) {
+  background: var(--pop-hover, #ffdf8d) !important;
+  transform: translateY(-1px);
+}
+
+dialog:not(.theater) button.orange:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--shadow, #234935);
+}
+
+dialog:not(.theater) button.outline {
+  border-radius: 12px;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  font-weight: 700;
+}
+
+dialog:not(.theater) button.outline:hover:not(:disabled) {
+  background: var(--letter, #e5eed7) !important;
+  border-color: var(--solid, #206752) !important;
+}
+
+dialog:not(.theater) button.mk-btn-danger {
+  border-radius: 12px;
+  border: 1.5px solid #c0392b !important;
+  background: color-mix(in srgb, #e74c3c 12%, var(--control, #fffbe9)) !important;
+  color: #9e2a20 !important;
+  font-weight: 700;
+}
+
+:root[data-light="Night"] dialog:not(.theater) button.mk-btn-danger {
+  border-color: #f08a80 !important;
+  background: rgba(235, 87, 87, 0.18) !important;
+  color: #ffd0cc !important;
+}
+
+/* Auth Sign In / Create / Reset Panel */
+dialog:not(.theater) .mk-auth-panel {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  border-radius: 18px !important;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 44%, var(--control, #fffbe9)) !important;
+  padding: 16px;
+}
+
+dialog:not(.theater) .mk-auth-tabs button {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  border-radius: 999px !important;
+  font-weight: 700;
+}
+
+dialog:not(.theater) .mk-auth-tabs button[aria-selected="true"] {
+  background: var(--solid, #206752) !important;
+  border-color: var(--solid, #206752) !important;
+  color: var(--on-solid, #fffced) !important;
+}
+
+dialog:not(.theater) .mk-auth-divider {
+  color: color-mix(in srgb, var(--label, #214c3f) 65%, transparent) !important;
+}
+
+dialog:not(.theater) .mk-auth-divider::before,
+dialog:not(.theater) .mk-auth-divider::after {
+  background: var(--edge, #92aa8e) !important;
+}
+
+dialog:not(.theater) .mk-auth-status.error {
+  background: color-mix(in srgb, #e74c3c 13%, var(--control, #fffbe9)) !important;
+  border: 1.5px solid #c0392b !important;
+  color: #9e2a20 !important;
+}
+
+dialog:not(.theater) .mk-auth-status.success {
+  background: color-mix(in srgb, #2ecc71 14%, var(--control, #fffbe9)) !important;
+  border: 1.5px solid #238451 !important;
+  color: #165c37 !important;
+}
+
+:root[data-light="Night"] dialog:not(.theater) .mk-auth-status.error {
+  color: #ffd0cc !important;
+  border-color: #f08a80 !important;
+}
+
+:root[data-light="Night"] dialog:not(.theater) .mk-auth-status.success {
+  color: #bdf5d3 !important;
+  border-color: #5cd48f !important;
+}
+
+/* Account Meta, Drive Card, Sync Bar & Storage Guide */
+dialog:not(.theater) .mk-account-meta,
+dialog:not(.theater) .mk-drive-card,
+dialog:not(.theater) .mk-storage-guide {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  border-radius: 18px !important;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 42%, var(--control, #fffbe9)) !important;
+  color: var(--label, #214c3f) !important;
+}
+
+dialog:not(.theater) .mk-drive-card code,
+dialog:not(.theater) .mk-backend-note code {
+  background: var(--letter, #e5eed7);
+  color: var(--solid, #206752);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11.5px;
+}
+
+dialog:not(.theater) .mk-badge {
+  background: color-mix(in srgb, var(--solid, #206752) 15%, var(--control, #fffbe9)) !important;
+  border: 1px solid color-mix(in srgb, var(--solid, #206752) 38%, transparent);
+  color: var(--solid, #206752) !important;
+}
+
+dialog:not(.theater) .mk-badge.warn {
+  background: color-mix(in srgb, #e69d2c 20%, var(--control, #fffbe9)) !important;
+  border: 1px solid rgba(186, 114, 18, 0.45);
+  color: #7d4a08 !important;
+}
+
+:root[data-light="Night"] dialog:not(.theater) .mk-badge.warn {
+  color: #ffe2a3 !important;
+}
+
+dialog:not(.theater) .mk-sync-status {
+  color: var(--solid, #206752) !important;
+  font-weight: 600;
+}
+
+dialog:not(.theater) .mk-sync-status.warn {
+  color: #9e560d !important;
+}
+
+:root[data-light="Night"] dialog:not(.theater) .mk-sync-status.warn {
+  color: #ffd98a !important;
+}
+
+dialog:not(.theater) .mk-guide-item {
+  border-left: 3px solid var(--solid, #206752) !important;
+}
+
+dialog:not(.theater) .mk-guide-sub,
+dialog:not(.theater) .mk-auth-hint,
+dialog:not(.theater) .mk-iac-sub,
+dialog:not(.theater) .mk-backend-note {
+  color: color-mix(in srgb, var(--label, #214c3f) 76%, transparent) !important;
+}
+
+dialog:not(.theater) .mk-backend-note {
+  border: 1.5px dashed var(--edge, #92aa8e) !important;
+  background: transparent;
+}
+
+dialog:not(.theater) .mk-danger-zone {
+  border-top: 1.5px dashed var(--edge, #92aa8e) !important;
+}
+
+/* Invite & Access Control Modal — Warm Travel-Journal Theme */
+dialog.mk-invite-modal .mk-iac-header {
+  border-bottom: 1.5px dashed var(--edge, #92aa8e) !important;
+}
+
+dialog.mk-invite-modal .mk-owner-pill {
+  background: var(--pop, #ffcb57) !important;
+  border: 1.5px solid var(--shadow, #234935) !important;
+  color: #1f1b13 !important;
+}
+
+dialog.mk-invite-modal .mk-iac-card {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  border-radius: 18px !important;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 42%, var(--control, #fffbe9)) !important;
+}
+
+dialog.mk-invite-modal .mk-scope-tabs button {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+  border-radius: 999px !important;
+}
+
+dialog.mk-invite-modal .mk-scope-tabs button[aria-pressed="true"] {
+  background: var(--solid, #206752) !important;
+  border-color: var(--solid, #206752) !important;
+  color: var(--on-solid, #fffced) !important;
+}
+
+dialog.mk-invite-modal .mk-picker-box {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  border-radius: 14px !important;
+}
+
+dialog.mk-invite-modal .mk-pick-item {
+  background: color-mix(in srgb, var(--letter, #e5eed7) 35%, transparent) !important;
+  color: var(--label, #214c3f) !important;
+}
+
+dialog.mk-invite-modal .mk-pick-item:hover {
+  background: var(--letter, #e5eed7) !important;
+}
+
+dialog.mk-invite-modal .mk-pick-meta small,
+dialog.mk-invite-modal .mk-person-info small,
+dialog.mk-invite-modal .mk-preview-item-body small {
+  color: color-mix(in srgb, var(--label, #214c3f) 70%, transparent) !important;
+}
+
+dialog.mk-invite-modal .mk-iac-empty {
+  border: 1.5px dashed var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: color-mix(in srgb, var(--label, #214c3f) 78%, transparent) !important;
+}
+
+dialog.mk-invite-modal .mk-iac-empty strong,
+dialog.mk-invite-modal .mk-person-info strong,
+dialog.mk-invite-modal .mk-preview-item-body strong {
+  color: var(--label, #214c3f) !important;
+}
+
+dialog.mk-invite-modal .mk-person-card,
+dialog.mk-invite-modal .mk-preview-item {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  border-radius: 14px !important;
+}
+
+dialog.mk-invite-modal .mk-person-avatar {
+  background: var(--solid, #206752) !important;
+  color: var(--on-solid, #fffced) !important;
+}
+
+dialog.mk-invite-modal .mk-scope-badge {
+  background: var(--wash, #d5eac9) !important;
+  color: var(--label, #214c3f) !important;
+}
+
+dialog.mk-invite-modal .mk-person-msg {
+  color: var(--label, #214c3f) !important;
+  border-left: 3px solid var(--edge, #92aa8e) !important;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 55%, var(--control, #fffbe9)) !important;
+}
+
+dialog.mk-invite-modal .mk-edit-banner {
+  background: color-mix(in srgb, var(--pop, #ffcb57) 26%, var(--control, #fffbe9)) !important;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  color: var(--label, #214c3f) !important;
+}
+
+/* Dream destination pins & access rows inside dialogs */
+dialog:not(.theater) .access,
+dialog:not(.theater) .pin {
+  border: 1.5px dashed var(--edge, #92aa8e) !important;
+  border-radius: 14px !important;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 35%, var(--control, #fffbe9)) !important;
+  padding: 12px;
+}
+
+/* Map Mode Switcher Bar — Matches Day / Sunset / Night vibe */
+.mk-map-modes {
+  background: var(--control, #fffbe9) !important;
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  color: var(--label, #214c3f) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+.mk-map-modes > small,
+.mk-altitude-legend {
+  color: color-mix(in srgb, var(--label, #214c3f) 78%, transparent) !important;
+}
+
+.mk-map-mode-btns button {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--letter, #e5eed7) !important;
+  color: var(--label, #214c3f) !important;
+}
+
+.mk-map-mode-btns button[aria-pressed="true"] {
+  background: var(--solid, #206752) !important;
+  border-color: var(--solid, #206752) !important;
+  color: var(--on-solid, #fffced) !important;
+}
+
+.mk-tourist-panel {
+  border-top: 1.5px dashed var(--edge, #92aa8e) !important;
+}
+
+.mk-region-chips button,
+.mk-region-chips button[aria-pressed="false"] {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--label, #214c3f) !important;
+}
+
+.mk-region-chips button[aria-pressed="true"] {
+  background: var(--pop, #ffcb57) !important;
+  border-color: var(--shadow, #234935) !important;
+  color: #1f1b13 !important;
+}
+
+.mk-tourist-card {
+  border: 1.5px solid var(--edge, #92aa8e) !important;
+  background: color-mix(in srgb, var(--letter, #e5eed7) 38%, var(--control, #fffbe9)) !important;
+}
+
+.mk-tourist-card:hover {
+  border-color: var(--solid, #206752) !important;
+  background: var(--letter, #e5eed7) !important;
+}
+
+.mk-tourist-card strong {
+  color: var(--label, #214c3f) !important;
+}
+
+.mk-tourist-card small {
+  color: color-mix(in srgb, var(--label, #214c3f) 74%, transparent) !important;
+}

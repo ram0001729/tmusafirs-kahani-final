@@ -1,0 +1,17 @@
+{
+  "name": "musafir-kahani",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Musafir's Kahani — personal travel journal with voice notes, 3D maps, and production-grade backend authentication.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test tests/backend.test.mjs tests/drive.test.mjs tests/local-db.test.mjs",
+    "check": "node scripts/check.mjs",
+    "deploy": "node deploy.mjs"
+  }
+}
