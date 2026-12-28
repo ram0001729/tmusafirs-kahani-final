@@ -29,6 +29,7 @@ const jsFiles = [
   'server.mjs',
   'deploy.mjs',
   'site/auth-bridge.js',
+  'site/ux-enhancements.js',
   'site/sw.js',
   'site/assets/index-ChglFvxC.js',
   'site/assets/terrain-Ci9zdMPm.js',

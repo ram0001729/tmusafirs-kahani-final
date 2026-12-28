@@ -1,0 +1,542 @@
+/* Musafir's Kahani — Smooth UI, Micro-animations, Mobile Bottom Bar, Toasts,
+ * Live Waveform, Geocoding, Multi-Photo Strip, Sync Pill & Night Contrast Audit
+ */
+
+/* 1. Soft Transitions & Micro-animations */
+@keyframes mkFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mkDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mkShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+main > section,
+main > .journalDesk,
+main > .diaryTabs,
+main > .tools,
+main #list .print {
+  animation: mkFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+dialog[open] {
+  animation: mkDialogIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mk-img-loading {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--letter, #e5eed7) 55%, var(--control, #fffbe9)) 25%,
+    var(--wash, #d5eac9) 50%,
+    color-mix(in srgb, var(--letter, #e5eed7) 55%, var(--control, #fffbe9)) 75%
+  );
+  background-size: 200% 100%;
+  animation: mkShimmer 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > section,
+  main > .journalDesk,
+  main > .diaryTabs,
+  main > .tools,
+  main #list .print,
+  dialog[open],
+  .mk-img-loading {
+    animation: none !important;
+  }
+}
+
+/* 2. Sticky Frosted Header & Thumb-Friendly Mobile Bottom Navigation */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--control, #fffbe9) 82%, transparent) !important;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--edge, #92aa8e) 55%, transparent) !important;
+}
+
+@media (max-width: 720px) {
+  body {
+    padding-bottom: 84px;
+  }
+  header .bar nav {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 60;
+    justify-content: space-around;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--edge, #92aa8e);
+    background: color-mix(in srgb, var(--control, #fffbe9) 92%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  }
+  header .bar nav button {
+    font-size: 11px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 50px;
+    min-height: 44px;
+    padding: 4px 6px;
+  }
+  header .bar nav .addMain {
+    margin: -18px 2px 0 !important;
+    width: 54px !important;
+    height: 54px !important;
+  }
+  .mk-sync-pill {
+    display: none !important;
+  }
+}
+
+/* 3. Live Sync Status Pill in Header */
+.mk-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  background: var(--control, #fffbe9);
+  color: var(--label, #214c3f);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mk-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2ecc71;
+  flex-shrink: 0;
+}
+
+.mk-sync-pill.local .mk-sync-dot { background: #e6a23c; }
+.mk-sync-pill.syncing .mk-sync-dot { background: #3498db; animation: mkPulse 1s infinite; }
+.mk-sync-pill.offline .mk-sync-dot { background: #e74c3c; }
+
+@keyframes mkPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.6; }
+}
+
+/* 4. Warm Custom Toast Stack & Undo Pills */
+.mk-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 22px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(92vw, 390px);
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .mk-toast-stack {
+    right: 12px;
+    left: 12px;
+    bottom: 84px;
+    max-width: none;
+  }
+}
+
+.mk-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--edge, #92aa8e);
+  background: var(--control, #fffbe9);
+  color: var(--label, #214c3f);
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), 0 3px 0 var(--shadow, #234935);
+  animation: mkFadeUp 0.22s ease both;
+}
+
+.mk-toast.error {
+  border-color: #c0392b;
+  color: #8f2318;
+}
+
+.mk-toast.success {
+  border-color: var(--solid, #206752);
+}
+
+.mk-toast button {
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--shadow, #234935);
+  background: var(--pop, #ffcb57);
+  color: #1f1b13;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+:root[data-light="Night"] .mk-toast.error {
+  color: #ffd0cc;
+  border-color: #f08a80;
+}
+
+/* Custom Inline Confirm Dialog */
+dialog.mk-confirm-dialog {
+  width: min(92vw, 420px);
+  padding: 22px;
+}
+
+.mk-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* 5. Auto-save Draft Banner, Journal Prompts & Geocoding */
+.mk-draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  background: color-mix(in srgb, var(--pop, #ffcb57) 26%, var(--control, #fffbe9));
+  color: var(--label, #214c3f);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mk-draft-banner div {
+  display: flex;
+  gap: 8px;
+}
+
+.mk-draft-banner button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mk-prompts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.mk-prompt-chip {
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  border: 1px dashed var(--edge, #92aa8e) !important;
+  background: var(--control, #fffbe9) !important;
+  color: var(--solid, #206752) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.mk-prompt-chip:hover {
+  background: var(--letter, #e5eed7) !important;
+  border-style: solid !important;
+}
+
+.mk-geocode-wrap {
+  position: relative;
+}
+
+.mk-geocode-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  border-radius: 12px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  background: var(--control, #fffbe9);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.mk-geocode-item {
+  text-align: left;
+  padding: 9px 12px !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge, #92aa8e) 35%, transparent) !important;
+  background: transparent !important;
+  color: var(--label, #214c3f) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  border-radius: 0 !important;
+}
+
+.mk-geocode-item:hover {
+  background: var(--letter, #e5eed7) !important;
+}
+
+/* 6. Live Voice Recorder Waveform, Timer & Transcript */
+.mk-recorder-live {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--solid, #206752);
+  background: color-mix(in srgb, var(--wash, #d5eac9) 45%, var(--control, #fffbe9));
+}
+
+.mk-recorder-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--solid, #206752);
+}
+
+.mk-live-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e74c3c;
+  margin-right: 6px;
+  animation: mkPulse 1s infinite;
+}
+
+.mk-live-canvas {
+  width: 100%;
+  height: 52px;
+  border-radius: 10px;
+  background: var(--control, #fffbe9);
+  border: 1px solid var(--edge, #92aa8e);
+  display: block;
+}
+
+.mk-transcript-box {
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--edge, #92aa8e);
+  background: var(--control, #fffbe9);
+  color: var(--label, #214c3f);
+}
+
+/* 7. Extra Multi-Photo Album Strip */
+.mk-album-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 0 4px;
+}
+
+.mk-album-thumb {
+  position: relative;
+  width: 78px;
+  height: 62px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--edge, #92aa8e);
+  flex-shrink: 0;
+}
+
+.mk-album-thumb img,
+.mk-album-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mk-album-thumb button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mk-reader-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.mk-reader-gallery img,
+.mk-reader-gallery video {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  cursor: pointer;
+}
+
+/* 8. Photo Thumbnail Map Pins & Tourist Dream Button */
+.geoPin.mk-photo-pin {
+  width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  overflow: hidden;
+  border: 2.5px solid #fffbe9 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  position: relative;
+}
+
+.geoPin.mk-photo-pin::after {
+  content: attr(data-num);
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--pop, #ffcb57);
+  color: #1f1b13;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #234935;
+}
+
+.mk-dream-btn {
+  margin-top: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  background: var(--control, #fffbe9);
+  color: var(--solid, #206752);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mk-dream-btn:hover {
+  background: var(--pop, #ffcb57);
+  border-color: var(--shadow, #234935);
+  color: #1f1b13;
+}
+
+/* 9. Custom Trip Summary Header */
+.mk-trip-cover {
+  border-radius: 18px;
+  border: 1.5px solid var(--edge, #92aa8e);
+  background: color-mix(in srgb, var(--letter, #e5eed7) 40%, var(--control, #fffbe9));
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mk-trip-cover-meta h3 {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  color: var(--label, #214c3f);
+  font-size: 20px;
+}
+
+.mk-trip-cover-meta p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--label, #214c3f) 78%, transparent);
+}
+
+/* 10. Keyboard Shortcut Hint & Night-Mode Contrast Audit */
+.mk-kbd-hint {
+  text-align: center;
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--label, #214c3f) 65%, transparent);
+  margin: 18px auto 6px;
+}
+
+.mk-kbd-hint kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--edge, #92aa8e);
+  background: var(--control, #fffbe9);
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+:root[data-light="Night"] dialog:not(.theater) p,
+:root[data-light="Night"] dialog:not(.theater) small,
+:root[data-light="Night"] dialog:not(.theater) label,
+:root[data-light="Night"] .mk-guide-sub,
+:root[data-light="Night"] .mk-auth-hint,
+:root[data-light="Night"] .mk-iac-sub,
+:root[data-light="Night"] .mk-backend-note,
+:root[data-light="Night"] .mk-mem-helper,
+:root[data-light="Night"] .mk-kbd-hint {
+  color: #edf0f7 !important;
+  opacity: 0.92;
+}
+
+:root[data-light="Night"] dialog:not(.theater) input::placeholder,
+:root[data-light="Night"] dialog:not(.theater) textarea::placeholder {
+  color: rgba(244, 237, 218, 0.58) !important;
+}

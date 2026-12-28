@@ -63,7 +63,7 @@ function applyStaticSecurityHeaders(res, pathname) {
   );
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://tile.opentopomap.org https://server.arcgisonline.com https://s3.amazonaws.com; media-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com https://tile.openstreetmap.org https://tile.opentopomap.org https://server.arcgisonline.com https://s3.amazonaws.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://tile.opentopomap.org https://server.arcgisonline.com https://s3.amazonaws.com; media-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com https://tile.openstreetmap.org https://tile.opentopomap.org https://server.arcgisonline.com https://s3.amazonaws.com https://nominatim.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
   );
 
   if (pathname === '/sw.js' || pathname === '/auth-bridge.js' || pathname === '/index.html' || pathname === '/') {
